@@ -17,9 +17,15 @@ import { useI18n, type TranslateFn } from '../../src/i18n/I18nContext';
 import type { ColorPalette } from '../../src/theme/colors';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { webCentered } from '../../src/theme/responsive';
-import type { Expense, UserBalance } from '../../src/types';
+import type { Expense } from '../../src/types';
 import { computeAllTimeNetBalances } from '../../src/utils/expenseSettlement';
 import { formatDashDate } from '../../src/utils/expiry';
+
+interface BalanceRow {
+  userId: string;
+  userName: string;
+  isFormer?: boolean;
+}
 
 function currentMonth(): string {
   const now = new Date();
@@ -46,7 +52,7 @@ export default function ExpensesScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [month, setMonth] = useState(currentMonth());
-  const [settleTarget, setSettleTarget] = useState<UserBalance | null>(null);
+  const [settleTarget, setSettleTarget] = useState<BalanceRow | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   const expensesQuery = useQuery({ queryKey: ['expenses', month], queryFn: () => expensesApi.list(month) });
@@ -128,6 +134,36 @@ export default function ExpensesScreen() {
     return map;
   }, [settlementsQuery.data]);
 
+  // summary.byUser include sempre tutti i membri ATTUALI (anche a saldo zero)
+  // piu' eventuali ex-membri che hanno spese proprio nel mese selezionato.
+  // Un ex-membro senza spese in quel mese ma con un saldo residuo (visibile
+  // solo in netBalanceByUser, calcolato su TUTTE le spese di sempre) non
+  // compare quindi in nessuna riga: senza questo, uscire dalla famiglia con
+  // un saldo aperto lo faceva sparire silenziosamente da questa vista non
+  // appena passava un mese senza nuove spese sue. I nomi arrivano dalle
+  // spese stesse (paidByName/userName, gia' risolti dal backend anche per
+  // ex-membri), senza bisogno di un'altra chiamata.
+  const formerMembersWithOpenBalance = useMemo(() => {
+    if (!summary) return [];
+    const currentIds = new Set(summary.byUser.map((b) => b.userId));
+    const nameById = new Map<string, string>();
+    for (const e of allExpensesQuery.data ?? []) {
+      nameById.set(e.paidByUserId, e.paidByName);
+      for (const s of e.splits) nameById.set(s.userId, s.userName);
+    }
+    return [...netBalanceByUser.entries()]
+      .filter(([id, balance]) => !currentIds.has(id) && Math.abs(balance) > 0.01)
+      .map(([id]) => ({ userId: id, userName: nameById.get(id) ?? 'Utente' }));
+  }, [summary, allExpensesQuery.data, netBalanceByUser]);
+
+  const balanceRows: BalanceRow[] = useMemo(
+    () => [
+      ...(summary?.byUser.map((b) => ({ userId: b.userId, userName: b.userName })) ?? []),
+      ...formerMembersWithOpenBalance.map((f) => ({ ...f, isFormer: true })),
+    ],
+    [summary, formerMembersWithOpenBalance]
+  );
+
   return (
     <View style={styles.container}>
       <FlatList
@@ -164,7 +200,7 @@ export default function ExpensesScreen() {
                     <Ionicons name="information-circle-outline" size={20} color={colors.inkSoft} />
                   </Pressable>
                 </View>
-                {summary.byUser.map((b) => {
+                {balanceRows.map((b) => {
                   const netBalance = netBalanceByUser.get(b.userId) ?? 0;
                   const owesMoney = netBalance < -0.01;
                   const leftoverCredit = leftoverCreditByUser.get(b.userId) ?? 0;
@@ -172,6 +208,7 @@ export default function ExpensesScreen() {
                     <View key={b.userId} style={styles.balanceRow}>
                       <View style={styles.balanceRowText}>
                         <Text style={styles.balanceName}>{b.userId === user?.id ? t('common.you') : b.userName}</Text>
+                        {b.isFormer ? <Text style={styles.formerBadge}>{t('expenses.formerMemberBadge')}</Text> : null}
                         <Text
                           style={[
                             styles.balanceNet,
@@ -311,6 +348,7 @@ function createStyles(COLORS: ColorPalette) {
     },
     balanceRowText: { gap: 2 },
     balanceName: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
+    formerBadge: { fontSize: 10, fontWeight: '700', color: COLORS.inkSoft, textTransform: 'uppercase', letterSpacing: 0.3 },
     balanceNet: { fontSize: 12, fontWeight: '700' },
     leftoverCreditNote: { fontSize: 11, color: COLORS.inkSoft, marginTop: 1 },
     settleButton: {

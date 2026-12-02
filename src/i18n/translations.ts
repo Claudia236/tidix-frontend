@@ -1062,6 +1062,7 @@ const ENTRIES: Record<string, EntryTriple> = {
     en: (v) => `Includes ${v.amount} € already paid in advance with a previous payment`,
     es: (v) => `Incluye ${v.amount} € ya pagados por adelantado con un pago anterior`,
   },
+  'expenses.formerMemberBadge': { it: 'Uscito dalla famiglia', en: 'Left the household', es: 'Salió de la familia' },
   'expenses.addToggleAdd': { it: 'Aggiungi spesa', en: 'Add expense', es: 'Añadir gasto' },
   'expenses.descriptionLabel': { it: 'Descrizione', en: 'Description', es: 'Descripción' },
   'expenses.descriptionPlaceholder': { it: 'Es. Spesa supermercato', en: 'e.g. Grocery shopping', es: 'ej. Compra del supermercado' },

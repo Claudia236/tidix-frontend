@@ -108,7 +108,7 @@ export function useSelectableCategories(): CategoryInfo[] {
   }, [categories, disabled]);
 }
 
-export const UNITS: Unit[] = ['CONF', 'PZ', 'KG', 'G', 'L', 'ML'];
+export const UNITS: Unit[] = ['PZ', 'CONF', 'PORZ', 'KG', 'G', 'L', 'ML'];
 
 export function useUnitLabel(): (unit: Unit) => string {
   const { t } = useI18n();

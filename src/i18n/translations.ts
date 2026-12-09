@@ -131,6 +131,7 @@ const ENTRIES: Record<string, EntryTriple> = {
   'unit.L': { it: 'l', en: 'l', es: 'l' },
   'unit.ML': { it: 'ml', en: 'ml', es: 'ml' },
   'unit.CONF': { it: 'conf', en: 'pack', es: 'paq' },
+  'unit.PORZ': { it: 'porz', en: 'portion', es: 'porción' },
 
   // waste types
   'waste.ORGANICO.label': { it: 'Organico', en: 'Organic', es: 'Orgánico' },

@@ -25,7 +25,7 @@ export type Category =
   | 'FARMACIA'
   | 'ALTRO';
 
-export type Unit = 'PZ' | 'KG' | 'G' | 'L' | 'ML' | 'CONF';
+export type Unit = 'PZ' | 'KG' | 'G' | 'L' | 'ML' | 'CONF' | 'PORZ';
 
 export type DietType = 'ONNIVORO' | 'VEGETARIANO' | 'VEGANO';
 
